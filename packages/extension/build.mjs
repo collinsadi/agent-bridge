@@ -1,14 +1,14 @@
-// Builds the extension into dist/, ready for "Load unpacked": the service worker bundled by esbuild,
-// and the manifest with the version from package.json.
+// Builds the extension into dist/, ready for "Load unpacked": the service worker and the popup
+// bundled by esbuild, the popup's page and styles, and the manifest with the version from package.json.
 
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 
 rmSync('dist', { recursive: true, force: true });
 await build({
-  entryPoints: { background: 'src/background.ts' },
+  entryPoints: { background: 'src/background.ts', popup: 'src/popup/popup.ts' },
   outdir: 'dist',
   bundle: true,
   format: 'esm',
@@ -16,6 +16,8 @@ await build({
   legalComments: 'none',
   logLevel: 'warning'
 });
+
+for (const file of ['popup.html', 'popup.css']) copyFileSync(`src/popup/${file}`, `dist/${file}`);
 
 const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
 manifest.version = pkg.version;

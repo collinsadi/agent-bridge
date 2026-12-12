@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Agent Bridge</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 class="label">Agent Bridge</h1>
+      <span class="label" id="version" title="Version of this extension"></span>
+    </header>
+
+    <section id="link" aria-live="polite">
+      <p class="state"><span class="mark" aria-hidden="true"></span><span id="link-state">Starting</span></p>
+      <p id="link-detail" class="quiet"></p>
+      <button id="reconnect" type="button" hidden>Try again</button>
+    </section>
+
+    <section>
+      <h2 class="label">Agents</h2>
+      <ul id="sessions"></ul>
+      <p id="no-sessions" class="quiet">No agent is using this browser.</p>
+    </section>
+
+    <footer>
+      <button id="pause" type="button" class="wide">Pause agents</button>
+      <p id="pause-note" class="quiet"></p>
+    </footer>
+  </body>
+</html>

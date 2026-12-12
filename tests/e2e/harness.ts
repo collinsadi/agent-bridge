@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
-const BUNDLE = path.join(ROOT, 'packages/bridge/dist/agent-bridge.mjs');
+export const BUNDLE = path.join(ROOT, 'packages/bridge/dist/agent-bridge.mjs');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 
 /** Chrome for Testing: AGENT_BRIDGE_CHROME, or the newest in the Playwright cache. */
@@ -46,6 +46,8 @@ export interface Browser {
    * of the test's own: an oracle that does not go through the extension.
    */
   evaluate<T = unknown>(urlPart: string, expression: string): Promise<T>;
+  /** Opens a tab at the address, over the same DevTools connection. */
+  open(url: string): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -121,6 +123,10 @@ export async function startBrowser(chrome: string): Promise<Browser> {
     home,
     process: child,
     evaluate: <T>(urlPart: string, expression: string) => evaluateOver(port, urlPart, expression) as Promise<T>,
+    async open(url: string) {
+      const response = await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: 'PUT' });
+      if (!response.ok) throw new Error(`Chrome would not open ${url}: ${response.status}`);
+    },
     async stop() {
       if (child.exitCode === null) {
         const exited = new Promise((resolve) => child.once('exit', resolve));
