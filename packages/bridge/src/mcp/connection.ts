@@ -19,6 +19,7 @@ import {
   type ToolResult
 } from '@agent-bridge/protocol';
 import { listHosts, recordPathFor } from '../host/registry.ts';
+import { cliCommand } from '../install/install.ts';
 import type { Logger } from '../log.ts';
 import type { Paths } from '../paths.ts';
 
@@ -189,7 +190,7 @@ export class BridgeConnection {
       );
     }
     throw new NotConnectedError(
-      `No browser is connected to Agent Bridge. Ask the person to open their browser${prefer ? ` (${prefer})` : ''} with the Agent Bridge extension enabled. If it is open, \`agent-bridge doctor\` says what is missing.`
+      `No browser is connected to Agent Bridge. Ask the person to open their browser${prefer ? ` (${prefer})` : ''} with the Agent Bridge extension enabled. If it is open, \`${cliCommand(paths)} doctor\` says what is missing.`
     );
   }
 

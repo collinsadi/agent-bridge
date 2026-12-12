@@ -58,6 +58,15 @@ export interface InstallReport {
 /** Quotes a string for sh, so paths with spaces or quotes in them survive. */
 export const shellQuote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
 
+/** Quotes a string for sh only where it needs quoting, so commands stay readable. */
+export const forShell = (value: string): string => (/^[\w@%+=:,./-]+$/.test(value) ? value : shellQuote(value));
+
+/** This program as a shell runs it: the installed command by its full path, since its folder is seldom on PATH. */
+export function cliCommand(paths: Paths): string {
+  const cli = path.join(paths.bin, CLI_SCRIPT);
+  return existsSync(cli) ? forShell(cli) : CLI_SCRIPT;
+}
+
 export function hostManifest(hostScript: string, extensionIds: string[]): HostManifest {
   return {
     name: NATIVE_HOST_NAME,

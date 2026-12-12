@@ -8,7 +8,7 @@ import { listHosts } from './host/registry.ts';
 import { watchHost } from './host/watch.ts';
 import { BROWSER_IDS, defaultAppDirs, type Environment } from './install/browsers.ts';
 import { doctor, formatFindings } from './install/doctor.ts';
-import { chooseTargets, install, MANIFEST_FILE, shellQuote, uninstall } from './install/install.ts';
+import { chooseTargets, forShell, install, MANIFEST_FILE, uninstall } from './install/install.ts';
 import { runMcp } from './mcp/server.ts';
 import { resolvePaths } from './paths.ts';
 import { VERSION } from './version.ts';
@@ -32,8 +32,6 @@ function environment(): Environment {
   const home = homedir();
   return { home, platform: process.platform, appDirs: defaultAppDirs(home) };
 }
-
-const forShell = (value: string): string => (/^[\w@%+=:,./-]+$/.test(value) ? value : shellQuote(value));
 
 function runInstall(args: string[]): number {
   const { values } = parseArgs({

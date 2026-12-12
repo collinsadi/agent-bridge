@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -119,6 +119,17 @@ describe('the MCP server', () => {
     const result = await client.callTool({ name: 'tabs_context', arguments: {} });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/No browser is connected/);
+    expect(textOf(result)).toContain('`agent-bridge doctor`');
+  });
+
+  it('gives the installed command by its full path, since its folder is seldom on PATH', async () => {
+    const { paths, remove } = temporaryHome();
+    cleanups.push(remove);
+    mkdirSync(paths.bin, { recursive: true });
+    writeFileSync(path.join(paths.bin, 'agent-bridge'), '#!/bin/sh\n', { mode: 0o755 });
+    const { client } = await startAgent(paths, { discoverTimeoutMs: 50 });
+    const result = await client.callTool({ name: 'tabs_context', arguments: {} });
+    expect(textOf(result)).toContain(`\`${path.join(paths.bin, 'agent-bridge')} doctor\``);
   });
 
   it('finds the browser again after it goes and comes back', async () => {
