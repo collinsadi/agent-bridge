@@ -1,36 +1,38 @@
 # Agent Bridge
 
-Agent Bridge lets a coding agent on your computer use your own browser: Dia, Chrome, or another browser built
-on Chromium. The agent works in tabs of its own, signed in where you are, and you can pause it from the toolbar
-at any moment.
+Agent Bridge lets a coding agent use your own browser: Dia, Chrome, or another browser built on Chromium. The
+agent works in tabs of its own, behind yours, signed in where you are. You can pause it from the toolbar at any
+moment.
 
-It has three parts: an MCP server for the agent (any MCP client), a native messaging host the browser starts,
-and a browser extension. They talk to each other on this computer only. There is no account, no server and no
-telemetry.
+It has three parts: an MCP server for the agent, a native messaging host that the browser starts, and a browser
+extension. They talk to each other on your computer only. There is no account, no server and no telemetry.
 
-Status: early, version 0.1.0, for macOS and Linux. It was made for Dia. The automated end-to-end tests run in
-Chrome for Testing.
+Agent Bridge is early (version 0.1.0) and runs on macOS and Linux. It was made for Dia.
 
 ## How it works
 
 ```
-agent ──stdio──> agent-bridge mcp ──socket──> agent-bridge host ──native messaging──> extension ──DevTools protocol──> tab
+agent
+  │  MCP, over stdio
+agent-bridge mcp       one for each agent
+  │  Unix socket in ~/.agent-bridge/run
+agent-bridge host      started by the browser
+  │  native messaging
+extension
+  │  DevTools protocol, through chrome.debugger
+the agent's tabs
 ```
 
-- The browser starts `agent-bridge host` when the extension connects to it, through native messaging.
-- Each agent starts its own `agent-bridge mcp`, which finds the host through a socket in `~/.agent-bridge/run`,
-  a folder only you can open.
-- The extension carries out each call with `chrome.debugger`, in tabs that belong to the agent's session. A
-  session's tabs are kept together in a tab group named after the agent.
-
+Each agent gets a session, and its tabs are kept together in a tab group named after it.
 [docs/architecture.md](docs/architecture.md) has the details.
 
 ## Install
 
-Agent Bridge is not published yet: build it from this repository. You need Node 22.18 or later.
+You need macOS or Linux, Node 22.18 or later, and a browser built on Chromium. Agent Bridge is not published
+yet, so build it from source:
 
 ```sh
-git clone <this repository> agent-bridge
+git clone https://github.com/collinsadi/agent-bridge.git
 cd agent-bridge
 npm ci
 npm run build
@@ -38,8 +40,8 @@ node packages/bridge/dist/agent-bridge.mjs install
 ```
 
 `install` copies the program and the extension into `~/.agent-bridge`, and writes a native messaging host file
-for each supported browser it finds. Name one with `--browser dia`. Dia reads host files from Chrome's folder, so
-that is where its file goes. Then:
+for each supported browser it finds (`--browser dia` names one). Dia reads host files from Chrome's folder, so
+its file goes there. Then:
 
 1. **Load the extension.** Open `dia://extensions` (`chrome://extensions` in Chrome), turn on Developer mode,
    choose Load unpacked and pick `~/.agent-bridge/extension`. In the macOS file dialog, Cmd+Shift+G lets you
@@ -53,36 +55,27 @@ that is where its file goes. Then:
 
    Any other MCP client can run `~/.agent-bridge/bin/agent-bridge mcp` as a stdio server.
 
-3. **Check the whole chain** with `~/.agent-bridge/bin/agent-bridge doctor`. It checks each link from the
-   agent to the browser and says what to do about any that is missing.
+3. **Check the whole chain** with `~/.agent-bridge/bin/agent-bridge doctor`. It tests each link from the agent
+   to the browser, and says how to fix one that is missing.
 
-The extension has a fixed ID, `idinaedajjfceejpaoilhekhgidemhlf`, wherever it is loaded from, and the host
-files allow that extension only.
-
-To update, pull, build and run `install` again, then reload the extension on the extensions page.
+To update: pull, build, run `install` again, and reload the extension on the extensions page.
 
 ## Using it
 
-Ask your agent to do something in the browser. It lists its tabs first, opens one of its own, and works there
-with screenshots, clicks and typing, or by reading the page and setting fields by reference.
+Ask your agent to do something in the browser. It opens a tab of its own and works there with screenshots,
+clicks and typing, or by reading the page and setting fields by reference.
 
-- **Its own tabs.** An agent uses only the tabs in its group. Drag a tab into the group to hand it over, and
-  out again to take it back. In a browser without tab groups, the agent keeps its tabs by their IDs.
-- **Behind your tab.** An agent's tabs open in the background, and it never brings them to the front, so you
-  can go on with your own tab while it works.
-- **The debugging bar.** While an agent works in a tab, the browser shows that Agent Bridge started debugging
-  it. That is the browser's own notice for extensions that use `chrome.debugger`.
-- **The popup.** The toolbar button shows whether the program is connected and which agents are using the
-  browser.
-  - **Pause agents** refuses every agent's calls and lets go of their tabs at once. Agents are told to wait.
-    It stays paused, across restarts, until you resume. Cancelling the browser's debugging bar pauses too.
-  - **Stop** refuses one agent's calls and lets go of its tabs. **Allow** undoes it.
-  - An agent's name brings its tab to the front.
-- **The badge** shows how many agents are connected, `OFF` while agents are paused, and `!` when the program
-  is missing.
-
-When more than one browser is connected, an agent uses the one that connected last, unless
-`AGENT_BRIDGE_BROWSER` (or `agent-bridge mcp --browser <name>`) names another.
+- **Its own tabs.** An agent uses only the tabs in its group. Drag a tab into the group to hand it over, and out
+  again to take it back. In a browser without tab groups, the agent keeps track of its tabs by ID.
+- **Behind your tab.** An agent's tabs open in the background and stay there, so you can go on with your own
+  tab while it works.
+- **The toolbar button** shows whether the program is connected and which agents are using the browser.
+  **Pause agents** stops them all at once, and stays paused, across restarts, until you resume. **Stop** ends
+  one agent's access, and **Allow** gives it back. An agent's name takes you to its tab.
+- **The badge** shows how many agents are connected, `OFF` while they are paused, and `!` when the program is
+  missing.
+- **The debugging bar.** While an agent works, the browser says that Agent Bridge started debugging it: the
+  browser's own notice for extensions that use `chrome.debugger`. Cancelling it pauses agents.
 
 ## Tools
 
@@ -116,13 +109,15 @@ When more than one browser is connected, an agent uses the one that connected la
   told that page text is data, but no rule makes that certain. Give agents tasks on sites you trust.
 - **Uploads are limited.** `upload_file` refuses files that look like credentials or keys (`.env`, `id_rsa`,
   `*.pem`, anything under `~/.ssh` and the like), files with more than one name on disk, and more than 10 MB in
-  total (`AGENT_BRIDGE_UPLOAD_LIMIT_MB` changes that).
+  total.
+- **Only this extension can start the program.** The host files allow the extension's fixed ID,
+  `idinaedajjfceejpaoilhekhgidemhlf`, and no other.
 - **What leaves your computer** is what the agent's own client sends to its model: the screenshots and page
   text it reads. Agent Bridge itself sends nothing anywhere.
 
 [SECURITY.md](SECURITY.md) has the threat model and how to report a problem.
 
-## Commands
+## Commands and settings
 
 ```
 agent-bridge install [--browser <id>]... [--manifest-dir <dir>]... [--dry-run]
@@ -133,16 +128,16 @@ agent-bridge mcp [--browser <name>]
 agent-bridge host               the native host, for the browser to start
 ```
 
-Browsers: `dia`, `chrome`, `chrome-beta`, `chrome-canary`, `chromium`, `arc`, `brave`, `edge`, `vivaldi`,
+Browser IDs: `dia`, `chrome`, `chrome-beta`, `chrome-canary`, `chromium`, `arc`, `brave`, `edge`, `vivaldi`,
 `opera`.
-
-Settings, in the environment:
 
 | Variable                       | Meaning                                              |
 | ------------------------------ | ---------------------------------------------------- |
 | `AGENT_BRIDGE_HOME`            | Where everything is kept. Default `~/.agent-bridge`  |
 | `AGENT_BRIDGE_BROWSER`         | The browser an agent uses when several are connected |
 | `AGENT_BRIDGE_UPLOAD_LIMIT_MB` | The most `upload_file` sends in one call. Default 10 |
+
+Without `AGENT_BRIDGE_BROWSER`, an agent uses the browser that connected last.
 
 ## Troubleshooting
 
