@@ -4,6 +4,7 @@
 import { errorResult, PROTOCOL_VERSION, type ExtensionHello, type HostToExtension, type ToolResult } from '@agent-bridge/protocol';
 import { Cdp } from './cdp.ts';
 import { Link } from './link.ts';
+import { Pages } from './pages.ts';
 import { Sessions } from './sessions.ts';
 import type { Args, Facts } from './tools/context.ts';
 import { runTool } from './tools/index.ts';
@@ -31,9 +32,12 @@ function hello(): ExtensionHello {
 
 const sessions = new Sessions(() => undefined);
 
-const cdp = new Cdp({
-  onAttach: async () => undefined,
-  onDetach: (_tabId, reason) => {
+const pages = new Pages();
+
+const cdp: Cdp = new Cdp({
+  onAttach: (tabId) => pages.attached(cdp, tabId),
+  onDetach: (tabId, reason) => {
+    pages.forget(tabId);
     // The person cancelled debugging from the browser's bar: no session may carry on.
     if (reason === 'canceled_by_user') for (const session of sessions.list()) session.stopped = true;
   }
@@ -63,7 +67,7 @@ async function call(sessionId: string, tool: string, args: Args): Promise<ToolRe
   if (!session) return errorResult('The extension does not know this session. Try again.');
   if (paused) return errorResult('The person has paused agents in this browser. Stop, and wait for them to resume, or ask them.');
   if (session.stopped) return errorResult('The person stopped this session in the browser. Do not use the browser again unless they ask.');
-  return runTool({ session, sessions, cdp, facts }, tool, args);
+  return runTool({ session, sessions, cdp, pages, facts }, tool, args);
 }
 
 async function handle(message: HostToExtension): Promise<void> {
@@ -84,7 +88,10 @@ async function handle(message: HostToExtension): Promise<void> {
   }
 }
 
-chrome.tabs.onRemoved.addListener((tabId) => void sessions.forgetTab(tabId));
+chrome.tabs.onRemoved.addListener((tabId) => {
+  pages.forget(tabId);
+  void sessions.forgetTab(tabId);
+});
 chrome.tabs.onUpdated.addListener((_tabId, change, tab) => {
   if (change.groupId !== undefined) void sessions.regroup(tab);
 });

@@ -1,4 +1,5 @@
 import type { Cdp } from '../cdp.ts';
+import type { Pages } from '../pages.ts';
 import type { Session, Sessions } from '../sessions.ts';
 import { unusableTab } from '../urls.ts';
 
@@ -14,6 +15,7 @@ export interface ToolContext {
   session: Session;
   sessions: Sessions;
   cdp: Cdp;
+  pages: Pages;
   facts: Facts;
 }
 

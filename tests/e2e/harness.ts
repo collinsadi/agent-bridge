@@ -41,7 +41,54 @@ export function findChrome(): string | null {
 export interface Browser {
   home: string;
   process: ChildProcess;
+  /**
+   * Evaluates an expression in the page whose address contains urlPart, over a DevTools connection
+   * of the test's own: an oracle that does not go through the extension.
+   */
+  evaluate<T = unknown>(urlPart: string, expression: string): Promise<T>;
   stop(): Promise<void>;
+}
+
+async function devtoolsPort(profile: string, child: ChildProcess): Promise<number> {
+  const file = path.join(profile, 'DevToolsActivePort');
+  for (let waited = 0; waited < 20_000; waited += 100) {
+    if (child.exitCode !== null) throw new Error(`Chrome exited with code ${child.exitCode}.`);
+    if (existsSync(file)) {
+      const port = Number(readFileSync(file, 'utf8').split('\n')[0]);
+      if (port) return port;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('Chrome did not open its DevTools port.');
+}
+
+async function evaluateOver(port: number, urlPart: string, expression: string): Promise<unknown> {
+  const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
+    type: string;
+    url: string;
+    webSocketDebuggerUrl: string;
+  }[];
+  const page = targets.find((target) => target.type === 'page' && target.url.includes(urlPart));
+  if (!page) throw new Error(`No page at ${urlPart}.`);
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  try {
+    type Reply = { id?: number; result?: { result: { value?: unknown }; exceptionDetails?: { text: string } } };
+    const reply = await new Promise<Reply>((resolve) => {
+      socket.onmessage = (event) => {
+        const message = JSON.parse(String(event.data)) as Reply;
+        if (message.id === 1) resolve(message);
+      };
+      socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
+    });
+    if (reply.result?.exceptionDetails) throw new Error(reply.result.exceptionDetails.text);
+    return reply.result?.result.value;
+  } finally {
+    socket.close();
+  }
 }
 
 export async function startBrowser(chrome: string): Promise<Browser> {
@@ -64,13 +111,16 @@ export async function startBrowser(chrome: string): Promise<Browser> {
     '--no-default-browser-check',
     '--disable-search-engine-choice-screen',
     '--window-size=1280,900',
+    '--remote-debugging-port=0',
     ...(process.env.AGENT_BRIDGE_E2E_HEADFUL ? [] : ['--headless=new']),
     'about:blank'
   ];
   const child = spawn(chrome, args, { stdio: 'ignore' });
+  const port = await devtoolsPort(profile, child);
   return {
     home,
     process: child,
+    evaluate: <T>(urlPart: string, expression: string) => evaluateOver(port, urlPart, expression) as Promise<T>,
     async stop() {
       if (child.exitCode === null) {
         const exited = new Promise((resolve) => child.once('exit', resolve));
