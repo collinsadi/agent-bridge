@@ -1,0 +1,47 @@
+name: A bug
+description: Something in Agent Bridge does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. A security problem goes to private vulnerability reporting instead, as SECURITY.md explains.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you or the agent did, what happened, and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What doctor says
+      description: The output of `~/.agent-bridge/bin/agent-bridge doctor`. It names browsers, versions and folders; read it before pasting.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: For example "Dia 1.61 on macOS", or "Chromium on Ubuntu 24.04".
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: The agent's MCP client
+      description: The program the agent runs in, and its version.
+  - type: textarea
+    id: call
+    attributes:
+      label: The tool call and its result
+      description: Optional. The call the agent made and what came back. Leave out anything private from the page.
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: The host's log
+      description: Optional. The last lines of `~/.agent-bridge/logs/host.log`.
+      render: text

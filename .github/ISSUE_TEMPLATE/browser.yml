@@ -1,0 +1,38 @@
+name: Another browser
+description: A browser built on Chromium that install does not find yet.
+labels: [browser]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Agent Bridge works in browsers built on Chromium that support extensions, `chrome.debugger` and native messaging. Until a browser is on the list, `agent-bridge install --manifest-dir <folder>` can set it up by hand.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: macOS or Linux, and its version.
+    validations:
+      required: true
+  - type: input
+    id: folder
+    attributes:
+      label: Where it keeps its data
+      description: The folder that holds its profiles. Its version page shows a "Profile path"; this is the folder above it, such as `~/Library/Application Support/Dia/User Data`.
+    validations:
+      required: true
+  - type: input
+    id: extensions
+    attributes:
+      label: Its extensions page
+      description: For example `dia://extensions`.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Optional. Whether `install --manifest-dir "<that folder>/NativeMessagingHosts"` and Load unpacked worked, and what doctor said.
