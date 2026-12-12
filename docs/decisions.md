@@ -92,6 +92,15 @@ browser.
 The manifest carries a public key, so the extension has the same ID however and wherever it is loaded. The host
 files can then allow exactly that extension, and no other extension can start the program.
 
+## Dia's host file goes in Chrome's folder
+
+Dia 1.61 keeps its profiles in `~/Library/Application Support/Dia/User Data`, but it reads native messaging host
+files only from Chrome's folders, not from its own. The hosts it starts for other extensions have their files only
+there. A host file in Chrome's user folder was found at Dia's next try, while copies in `Dia/User Data/`, `Dia/` and
+Chromium's folder were never opened. So `install --browser dia` writes to
+`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`. Chrome sees the file too, but it allows only
+this extension, so it changes nothing in Chrome unless the extension is loaded there as well.
+
 ## Few dependencies
 
 The extension has no runtime dependencies. The program depends on the MCP SDK and zod, and bundles them, with

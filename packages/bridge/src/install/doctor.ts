@@ -71,9 +71,12 @@ export async function doctor({ paths, env, nodeVersion }: DoctorOptions): Promis
 
   let installedFor = 0;
   const without: string[] = [];
+  // Browsers that read the same folder are reported once, under the first: Dia reads another browser's folder.
+  const checked = new Set<string>();
   for (const browser of BROWSERS) {
     const dir = manifestDir(browser, env);
-    if (!dir) continue;
+    if (!dir || checked.has(dir)) continue;
+    checked.add(dir);
     const file = path.join(dir, MANIFEST_FILE);
     if (!existsSync(file)) {
       if (isInstalled(browser, env)) without.push(browser.id);

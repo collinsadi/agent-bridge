@@ -38,7 +38,8 @@ node packages/bridge/dist/agent-bridge.mjs install
 ```
 
 `install` copies the program and the extension into `~/.agent-bridge`, and writes a native messaging host file
-for each supported browser it finds. Name one with `--browser dia`. Then:
+for each supported browser it finds. Name one with `--browser dia`. Dia reads host files from Chrome's folder, so
+that is where its file goes. Then:
 
 1. **Load the extension.** Open `dia://extensions` (`chrome://extensions` in Chrome), turn on Developer mode,
    choose Load unpacked and pick `~/.agent-bridge/extension`. In the macOS file dialog, Cmd+Shift+G lets you

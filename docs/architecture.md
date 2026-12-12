@@ -153,5 +153,6 @@ ends when its agent goes.
 ```
 
 The host files go in each browser's `NativeMessagingHosts` folder: on macOS under
-`~/Library/Application Support/<browser>/`, such as `Dia/User Data/` or `Google/Chrome/`, and on Linux under
-`~/.config/<browser>/`.
+`~/Library/Application Support/<browser>/`, such as `Google/Chrome/` or `BraveSoftware/Brave-Browser/`, and on Linux
+under `~/.config/<browser>/`. Dia is the exception: it keeps its profiles in `Dia/User Data/` but reads host files
+only from Chrome's folders, so its file goes in `Google/Chrome/NativeMessagingHosts/`.

@@ -25,7 +25,7 @@ function setup() {
   mkdirSync(path.join(bridge.paths.home, 'Applications', 'Dia.app'), { recursive: true });
   const runtimeSource = path.join(bridge.paths.home, 'agent-bridge.mjs');
   writeFileSync(runtimeSource, '');
-  const hosts = path.join(env.home, 'Library', 'Application Support', 'Dia', 'User Data', 'NativeMessagingHosts');
+  const hosts = path.join(env.home, 'Library', 'Application Support', 'Google', 'Chrome', 'NativeMessagingHosts');
   return { paths: bridge.paths, env, runtimeSource, hosts };
 }
 
@@ -39,6 +39,17 @@ describe('the doctor', () => {
     expect(levelOf(findings, 'program')).toBe('fail');
     expect(levelOf(findings, 'browsers')).toBe('fail');
     expect(formatFindings(findings)).toMatch(/no browser has the host file; run `agent-bridge install --browser <id>` \(found: dia\)/);
+  });
+
+  it('reports a host folder once, under the first browser that reads it', async () => {
+    const { paths, env, runtimeSource } = setup();
+    mkdirSync(path.join(paths.home, 'Applications', 'Google Chrome.app'), { recursive: true });
+    install({ paths, env, browsers: ['dia'], nodePath: process.execPath, runtimeSource });
+    const findings = await doctor({ paths, env, nodeVersion: process.version });
+    // Dia reads Chrome's folder, so one host file serves both.
+    expect(levelOf(findings, 'Dia')).toBe('ok');
+    expect(levelOf(findings, 'Google Chrome')).toBeUndefined();
+    expect(formatFindings(findings)).not.toMatch(/chrome.*have no host file/);
   });
 
   it('wants a recent Node', async () => {

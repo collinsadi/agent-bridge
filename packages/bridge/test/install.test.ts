@@ -41,7 +41,7 @@ describe('choosing browsers', () => {
     mkdirSync(path.join(root, 'Applications', 'Google Chrome.app'), { recursive: true });
     mkdirSync(support('Microsoft Edge'), { recursive: true });
     expect(chooseTargets({ browsers: [], env })).toEqual([
-      { name: 'Dia', dir: support('Dia', 'User Data', 'NativeMessagingHosts') },
+      { name: 'Dia', dir: support('Google', 'Chrome', 'NativeMessagingHosts') },
       { name: 'Google Chrome', dir: support('Google', 'Chrome', 'NativeMessagingHosts') }
     ]);
   });
@@ -58,7 +58,7 @@ describe('choosing browsers', () => {
     const { env, support } = computer();
     expect(chooseTargets({ browsers: ['brave', 'Dia'], env }).map((target) => target.dir)).toEqual([
       support('BraveSoftware', 'Brave-Browser', 'NativeMessagingHosts'),
-      support('Dia', 'User Data', 'NativeMessagingHosts')
+      support('Google', 'Chrome', 'NativeMessagingHosts')
     ]);
     expect(() => chooseTargets({ browsers: ['netscape'], env })).toThrow(/Unknown browser "netscape"/);
   });
@@ -85,7 +85,7 @@ describe('installing', () => {
     const { paths, support, options } = computer();
     const report = install(options({ browsers: ['dia'] }));
 
-    const file = path.join(support('Dia', 'User Data', 'NativeMessagingHosts'), MANIFEST_FILE);
+    const file = path.join(support('Google', 'Chrome', 'NativeMessagingHosts'), MANIFEST_FILE);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
       name: NATIVE_HOST_NAME,
       description: expect.any(String),
@@ -144,7 +144,7 @@ describe('uninstalling', () => {
     const { root, paths, support, options } = computer();
     const extra = path.join(root, 'hosts');
     install(options({ browsers: ['dia', 'chrome'], manifestDirs: [extra] }));
-    const diaHosts = support('Dia', 'User Data', 'NativeMessagingHosts');
+    const diaHosts = support('Google', 'Chrome', 'NativeMessagingHosts');
     writeFileSync(path.join(diaHosts, 'someone.else.json'), '{}');
     mkdirSync(paths.logs, { recursive: true });
 

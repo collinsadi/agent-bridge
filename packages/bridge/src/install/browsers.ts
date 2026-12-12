@@ -1,5 +1,5 @@
 // Where each Chromium browser looks for native messaging host manifests. A browser finds a host
-// by its name in its own folder; the files are the same everywhere, only the folders differ.
+// by its name in a folder of its own, or in Chrome's; the files are the same everywhere, only the folders differ.
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -9,14 +9,18 @@ export interface Browser {
   name: string;
   /** The application bundle on macOS. */
   macApp?: string;
-  /** The browser's folder under ~/Library/Application Support on macOS. */
+  /**
+   * The folder under ~/Library/Application Support whose NativeMessagingHosts folder the browser reads on macOS:
+   * the folder of its profiles for most browsers, but Chrome's for Dia.
+   */
   macData?: string;
-  /** The browser's folder under ~/.config on Linux. */
+  /** The same under ~/.config on Linux. */
   linuxData?: string;
 }
 
 export const BROWSERS: Browser[] = [
-  { id: 'dia', name: 'Dia', macApp: 'Dia.app', macData: 'Dia/User Data' },
+  // Dia keeps its profiles in Dia/User Data, but reads host files only from Chrome's folders, as Dia 1.61 does.
+  { id: 'dia', name: 'Dia', macApp: 'Dia.app', macData: 'Google/Chrome' },
   { id: 'chrome', name: 'Google Chrome', macApp: 'Google Chrome.app', macData: 'Google/Chrome', linuxData: 'google-chrome' },
   {
     id: 'chrome-beta',

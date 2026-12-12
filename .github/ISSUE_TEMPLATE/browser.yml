@@ -35,4 +35,4 @@ body:
     id: tried
     attributes:
       label: What you tried
-      description: Optional. Whether `install --manifest-dir "<that folder>/NativeMessagingHosts"` and Load unpacked worked, and what doctor said.
+      description: Optional. Whether `install --manifest-dir "<that folder>/NativeMessagingHosts"` and Load unpacked worked, and what doctor said. If the popup then says agent-bridge is not installed, the browser reads host files from another folder; Dia, for one, reads Chrome's.
