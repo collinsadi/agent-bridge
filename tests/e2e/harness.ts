@@ -46,7 +46,7 @@ export interface Browser {
    * of the test's own: an oracle that does not go through the extension.
    */
   evaluate<T = unknown>(urlPart: string, expression: string): Promise<T>;
-  /** Opens a tab at the address, over the same DevTools connection. */
+  /** Opens a tab at the address, over the same DevTools connection, and waits for its page to load. */
   open(url: string): Promise<void>;
   stop(): Promise<void>;
 }
@@ -78,7 +78,10 @@ async function evaluateOver(port: number, urlPart: string, expression: string): 
     socket.onerror = reject;
   });
   try {
-    type Reply = { id?: number; result?: { result: { value?: unknown }; exceptionDetails?: { text: string } } };
+    type Reply = {
+      id?: number;
+      result?: { result: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string } } };
+    };
     const reply = await new Promise<Reply>((resolve) => {
       socket.onmessage = (event) => {
         const message = JSON.parse(String(event.data)) as Reply;
@@ -86,7 +89,8 @@ async function evaluateOver(port: number, urlPart: string, expression: string): 
       };
       socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
     });
-    if (reply.result?.exceptionDetails) throw new Error(reply.result.exceptionDetails.text);
+    const thrown = reply.result?.exceptionDetails;
+    if (thrown) throw new Error(`${page.url}: ${thrown.exception?.description ?? thrown.text}`);
     return reply.result?.result.value;
   } finally {
     socket.close();
@@ -126,6 +130,12 @@ export async function startBrowser(chrome: string): Promise<Browser> {
     async open(url: string) {
       const response = await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: 'PUT' });
       if (!response.ok) throw new Error(`Chrome would not open ${url}: ${response.status}`);
+      // The tab lists the address at once, while its document is still the empty one it opened with.
+      const loaded = `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`;
+      for (const deadline = Date.now() + 15_000; (await evaluateOver(port, url, loaded).catch(() => false)) !== true;) {
+        if (Date.now() > deadline) throw new Error(`${url} did not load.`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
     },
     async stop() {
       if (child.exitCode === null) {
