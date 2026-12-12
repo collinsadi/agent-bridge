@@ -68,6 +68,8 @@ with screenshots, clicks and typing, or by reading the page and setting fields b
 
 - **Its own tabs.** An agent uses only the tabs in its group. Drag a tab into the group to hand it over, and
   out again to take it back. In a browser without tab groups, the agent keeps its tabs by their IDs.
+- **Behind your tab.** An agent's tabs open in the background, and it never brings them to the front, so you
+  can go on with your own tab while it works.
 - **The debugging bar.** While an agent works in a tab, the browser shows that Agent Bridge started debugging
   it. That is the browser's own notice for extensions that use `chrome.debugger`.
 - **The popup.** The toolbar button shows whether the program is connected and which agents are using the

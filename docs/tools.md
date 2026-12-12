@@ -40,7 +40,7 @@ A tab the person drags into the session's group becomes the session's.
 
 ## tabs_create
 
-Opens a tab in the session's group, optionally at an address, and returns its ID.
+Opens a tab in the session's group, behind the person's own tab, optionally at an address, and returns its ID.
 
 | Parameter | Type   | Meaning                                              |
 | --------- | ------ | ---------------------------------------------------- |
@@ -67,7 +67,8 @@ Loads an address and waits for the page to load (up to 30 seconds), then returns
 
 ## computer
 
-Uses the page with a mouse and keyboard, and takes screenshots. The tab is brought to the front first.
+Uses the page with a mouse and keyboard, and takes screenshots. The tab stays where it is, behind the person's
+own: nothing here brings it to the front.
 
 | Parameter          | Type             | Meaning                                                  |
 | ------------------ | ---------------- | -------------------------------------------------------- |

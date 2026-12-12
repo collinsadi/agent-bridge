@@ -39,6 +39,21 @@ next page in history". `Page.navigate` with the `typed` transition makes entries
 and `back` and `forward` move through `Page.getNavigationHistory` entries. The tabs API is used only for a tab
 showing one of the browser's own pages, such as its new tab page, which the debugger cannot attach to.
 
+## Agents work behind the person's tab
+
+An agent's tabs open in the background, and no tool brings them to the front, so the person can go on with
+their own tab while an agent works. Bringing the agent's tab to the front before each action, as Agent Bridge
+did at first, took the window from the person at every click.
+
+The DevTools protocol does not need the tab in front: a screenshot of a tab behind others comes out current,
+and mouse and keyboard events reach its page. But the browser does not draw a tab it is not showing. Such a page
+gets no animation frames, and its first input can take seconds. Focus emulation, which the extension turns on
+when it attaches to a tab, also has the browser draw the tab as if it were shown, without showing it.
+`tabs_create` attaches as soon as the tab opens, so its page loads drawn. A DevTools screencast, the other
+candidate, left a tab behind others undrawn in Chrome 153.
+
+The popup's list of agents takes the person to an agent's tab when they want to watch.
+
 ## Screenshots small enough to think about
 
 Screenshots are JPEG, at most 1568 pixels on the long edge and about 1.15 million pixels, sizes models read

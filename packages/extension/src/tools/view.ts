@@ -2,7 +2,6 @@
 
 import type { ToolResult } from '@agent-bridge/protocol';
 import { aDialog, type PageState } from '../pages.ts';
-import { sleep } from '../wait.ts';
 import { ToolError, usableTab, type Args, type ToolContext } from './context.ts';
 import { evaluateIsolated } from './evaluate.ts';
 import { fitSize, GeometryError, type Geometry } from './geometry.ts';
@@ -58,19 +57,6 @@ export async function withTab(
       throw error;
     }
   });
-}
-
-/** Brings the tab to the front of its window: a background tab is not drawn, nor does it take input. */
-export async function activate(use: Use): Promise<void> {
-  const window = await chrome.windows.get(use.tab.windowId);
-  if (window.state === 'minimized') {
-    throw new ToolError(`The window of tab ${use.tab.id} is minimized, so the browser is not drawing it. Ask the person to restore it.`);
-  }
-  if (!use.tab.active) {
-    await chrome.tabs.update(use.tab.id, { active: true });
-    use.tab.active = true;
-    await sleep(150);
-  }
 }
 
 export function view(use: Use): Promise<View> {

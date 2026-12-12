@@ -52,7 +52,8 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: 'tabs_create',
     title: 'Open a tab',
-    description: 'Opens a new tab in this session’s tab group, optionally at an address, and returns its ID.',
+    description:
+      'Opens a new tab in this session’s tab group, behind the person’s own tab so they can go on working, optionally at an address, and returns its ID.',
     input: {
       url: z.string().optional().describe('Where to go. Without a scheme, https:// is assumed.')
     },

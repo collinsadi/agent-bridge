@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The person's own tab</title>
+  </head>
+  <body>
+    <p>The person is reading this tab while an agent works in another.</p>
+    <script>
+      // Every time this tab is hidden or shown, as it would be if an agent brought its own tab to the front.
+      window.changes = [];
+      document.addEventListener('visibilitychange', () => window.changes.push(document.visibilityState));
+    </script>
+  </body>
+</html>

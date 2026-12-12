@@ -1,5 +1,6 @@
 // The computer tool: screenshots, the mouse and the keyboard. Input goes through the DevTools
 // protocol as trusted events, the same as a person's, at CSS pixels mapped from the latest screenshot.
+// None of it brings the tab to the front: the agent works behind the person's own tab.
 
 import { textResult, type ToolResult } from '@agent-bridge/protocol';
 import { aDialog } from '../pages.ts';
@@ -10,7 +11,7 @@ import { evaluateIsolated } from './evaluate.ts';
 import { fitSize, regionShare, toCss, toImage } from './geometry.ts';
 import { decode, render } from './image.ts';
 import { KeyError, parseChord, parseKeys, type KeyDefinition, type KeyPress } from './keys.ts';
-import { activate, geometry, view, withTab, type Use, type View } from './view.ts';
+import { geometry, view, withTab, type Use, type View } from './view.ts';
 
 const FOCUSED = `(() => {
   let element = document.activeElement;
@@ -106,7 +107,6 @@ const clip = (text: string, length = 80): string => {
 };
 
 async function capture(use: Use): Promise<{ bitmap: ImageBitmap; data: string; view: View }> {
-  await activate(use);
   const current = await view(use);
   let shot: { data: string };
   try {
@@ -114,7 +114,7 @@ async function capture(use: Use): Promise<{ bitmap: ImageBitmap; data: string; v
   } catch (error) {
     if (error instanceof TimeoutError) {
       throw new ToolError(
-        `The browser is not drawing tab ${use.tab.id}. Its window may be hidden behind others, minimized, or on another desktop.`
+        `The browser gave no picture of tab ${use.tab.id} within 20 seconds. The page may be busy, or its window minimized: try again, or ask the person to show the tab.`
       );
     }
     throw error;
@@ -305,7 +305,6 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
     case 'middle_click':
     case 'double_click':
     case 'triple_click': {
-      await activate(use);
       const { x, y } = await target(use, args);
       const button: Button = action === 'right_click' ? 'right' : action === 'middle_click' ? 'middle' : 'left';
       const count = action === 'double_click' ? 2 : action === 'triple_click' ? 3 : 1;
@@ -321,14 +320,12 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
       return finish(use, `${verb} ${at(args)}${what ? ` on ${what}` : ''}.`, dialog);
     }
     case 'hover': {
-      await activate(use);
       const { x, y } = await target(use, args);
       const what = await describeAt(use, x, y);
       const dialog = await mouse(use, 'mouseMoved', x, y, { modifiers: modifierBits(args.modifiers) });
       return finish(use, `Moved the mouse ${at(args)}${what ? ` over ${what}` : ''}.`, dialog);
     }
     case 'left_click_drag': {
-      await activate(use);
       const from = await target(use, args, 'start_coordinate');
       const to = await target(use, args);
       const modifiers = modifierBits(args.modifiers);
@@ -343,7 +340,6 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
       return finish(use, `Dragged from ${JSON.stringify(args.start_coordinate)} to ${JSON.stringify(args.coordinate)}.`, dialog);
     }
     case 'scroll': {
-      await activate(use);
       const direction = args.scroll_direction ?? 'down';
       const steps = typeof args.scroll_amount === 'number' ? args.scroll_amount : 3;
       const deltas: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -380,7 +376,6 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
     case 'type': {
       const text = args.text;
       if (typeof text !== 'string' || !text) throw new ToolError('text is required: what to type.');
-      await activate(use);
       const focus = await evaluateIsolated<string>(use.ctx.cdp, use.tab.id, use.state, FOCUSED).catch(() => '');
       const lines = text.split(/\r?\n/);
       let dialog = false;
@@ -401,7 +396,6 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
         if (error instanceof KeyError) throw new ToolError(error.message);
         throw error;
       }
-      await activate(use);
       let dialog = false;
       for (const key of presses) {
         dialog = await press(use, key);

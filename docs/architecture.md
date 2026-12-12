@@ -74,10 +74,11 @@ A Manifest V3 extension whose service worker holds the parts below. It asks for 
 - **Sessions.** One per agent. A session owns the tabs it opened and the tabs in its group, which is named
   after the agent's MCP client. Ownership is kept in `chrome.storage.session` by client name and process, so an
   agent that reconnects finds its tabs again.
-- **Debugger.** The extension attaches `chrome.debugger` (DevTools protocol 1.3) to a tab the first time a call
-  needs the page, and lets go when the session ends, the person pauses agents or stops the session, or the tab
-  closes. On attaching it turns on page events, network events with small buffers, and focus emulation, so a
-  page behaves as if its window had focus.
+- **Debugger.** The extension attaches `chrome.debugger` (DevTools protocol 1.3) to a tab when `tabs_create`
+  opens it at an address, or the first time a call needs the page. It lets go when the session ends, the person
+  pauses agents or stops the session, or the tab closes. On attaching it turns on page events, network events
+  with small buffers, and focus emulation. A page then behaves as if its window had focus, and the browser
+  draws the tab though it is behind the person's.
 - **Pages.** What the extension keeps about each attached tab: how the latest screenshot maps to the page, an
   open dialog, its isolated world, element references, and the console and network entries it has collected.
 - **Tools.** One handler per tool. Calls in one tab run one at a time, so two calls never mix their input.
@@ -90,8 +91,8 @@ A Manifest V3 extension whose service worker holds the parts below. It asks for 
 3. The host passes it to the extension with the session's ID.
 4. The extension refuses it if agents are paused or the session is stopped. It checks that tab 1234 exists,
    belongs to the session, and shows a page an extension may use.
-5. It waits for the tab's earlier calls, attaches the debugger if it has not yet, and brings the tab to the
-   front.
+5. It waits for the tab's earlier calls and attaches the debugger if it has not yet. It leaves the tab where it
+   is, behind the person's own.
 6. It maps the point from screenshot pixels to CSS pixels, moves the mouse there, and presses and releases the
    button with `Input.dispatchMouseEvent`. A dialog opening at any point ends the wait.
 7. It notes the element under the point, waits briefly for a navigation to settle if the click started one,

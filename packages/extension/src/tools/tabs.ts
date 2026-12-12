@@ -21,7 +21,8 @@ function destination(raw: string): string {
 }
 
 async function openTab(ctx: ToolContext, url: string | undefined): Promise<chrome.tabs.Tab & { id: number }> {
-  const tab = await chrome.tabs.create({ url: url ?? 'about:blank', active: true });
+  // Behind the person's own tab: the agent works there without taking the window from them.
+  const tab = await chrome.tabs.create({ url: url ?? 'about:blank', active: false });
   if (tab.id === undefined) throw new ToolError('The browser did not open a tab.');
   await ctx.sessions.adopt(ctx.session, tab);
   return tab as chrome.tabs.Tab & { id: number };
@@ -58,7 +59,11 @@ export const tabTools = {
   async tabs_create(ctx: ToolContext, args: Args): Promise<ToolResult> {
     const url = typeof args.url === 'string' && args.url.trim() ? destination(args.url) : undefined;
     const tab = await openTab(ctx, url);
-    return textResult(`Opened tab ${tab.id}${url ? ` at ${await loaded(tab.id)}` : ''}.`);
+    if (!url) return textResult(`Opened tab ${tab.id}.`);
+    // Attached, the tab is drawn while its page loads, as it would be in front. A page the extension
+    // may not use refuses, and the tab still opens.
+    await ctx.cdp.attach(tab.id).catch(() => undefined);
+    return textResult(`Opened tab ${tab.id} at ${await loaded(tab.id)}.`);
   },
 
   async tabs_close(ctx: ToolContext, args: Args): Promise<ToolResult> {

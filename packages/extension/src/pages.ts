@@ -244,6 +244,8 @@ export class Pages {
     // Keep only a little of each response in the browser: the requests are listed, not their bodies.
     await cdp.raw(tabId, 'Network.enable', { maxTotalBufferSize: 1_000_000, maxResourceBufferSize: 100_000 });
     // Pages that check for focus (menus that close on blur, for one) behave as if the window had it.
+    // It also has the browser draw the tab as if it were in front, which an agent's tab is not: a tab
+    // that is not drawn gets no animation frames, and can take seconds over its first input.
     await cdp.raw(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined);
   }
 
