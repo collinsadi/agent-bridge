@@ -10,7 +10,8 @@ a website first.
 
 Coordinates are `[x, y]` in the pixels of the latest screenshot of that tab. Screenshots are scaled to at most
 1568 pixels on the long edge and about 1.15 million pixels in all, so the coordinates an agent reads off an
-image are the ones it sends back.
+image are the ones it sends back. If the page changes size after a screenshot, because the window was resized or
+the page zoomed, coordinates are refused until the next screenshot.
 
 References such as `e12` name elements of a page. `read_page` and `find` hand them out, and `computer`,
 `form_input`, `upload_file` and `scroll_to` take them. The same element keeps its reference until the page
