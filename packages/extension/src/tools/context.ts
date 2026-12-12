@@ -17,6 +17,8 @@ export interface ToolContext {
   cdp: Cdp;
   pages: Pages;
   facts: Facts;
+  /** Why the session may not go on, if the person paused agents or stopped it since the call began. */
+  halted: () => string | null;
 }
 
 export type Args = Record<string, unknown>;

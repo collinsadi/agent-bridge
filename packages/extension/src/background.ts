@@ -62,12 +62,16 @@ const link = new Link({
   onStatus: () => undefined
 });
 
+const PAUSED = 'The person has paused agents in this browser. Stop, and wait for them to resume, or ask them.';
+const STOPPED = 'The person stopped this session in the browser. Do not use the browser again unless they ask.';
+
 async function call(sessionId: string, tool: string, args: Args): Promise<ToolResult> {
   const session = await sessions.get(sessionId);
   if (!session) return errorResult('The extension does not know this session. Try again.');
-  if (paused) return errorResult('The person has paused agents in this browser. Stop, and wait for them to resume, or ask them.');
-  if (session.stopped) return errorResult('The person stopped this session in the browser. Do not use the browser again unless they ask.');
-  return runTool({ session, sessions, cdp, pages, facts }, tool, args);
+  const halted = () => (paused ? PAUSED : session.stopped ? STOPPED : null);
+  const reason = halted();
+  if (reason) return errorResult(reason);
+  return runTool({ session, sessions, cdp, pages, facts, halted }, tool, args);
 }
 
 async function handle(message: HostToExtension): Promise<void> {
