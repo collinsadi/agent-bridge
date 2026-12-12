@@ -18,7 +18,8 @@
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "test": "vitest run",
     "build": "node scripts/build.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
+    "e2e": "npm run build && vitest run --config tests/e2e/vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

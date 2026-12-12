@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Agent Bridge test form</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 24px;
+        background: #f7f6f3;
+        color: #1a1a17;
+      }
+      label {
+        display: block;
+        margin-top: 12px;
+      }
+      input[type='text'],
+      input[type='email'],
+      select,
+      textarea {
+        font: inherit;
+        width: 320px;
+        padding: 6px;
+      }
+      button {
+        font: inherit;
+        padding: 8px 16px;
+        margin-top: 16px;
+      }
+      #hover-target {
+        display: inline-block;
+        padding: 8px;
+        border: 1px solid #1a1a17;
+      }
+      #spacer {
+        height: 2400px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sign in to the test site</h1>
+      <p id="intro">This page is for the Agent Bridge end-to-end tests.</p>
+      <form id="form">
+        <label>Name <input type="text" id="name" name="name" placeholder="Your name" /></label>
+        <label>Email <input type="email" id="email" name="email" /></label>
+        <label><input type="checkbox" id="subscribe" /> Subscribe to news</label>
+        <label
+          >Plan
+          <select id="plan">
+            <option value="free">Free</option>
+            <option value="team">Team</option>
+            <option value="pro">Pro</option>
+          </select>
+        </label>
+        <label>Notes <textarea id="notes" rows="3"></textarea></label>
+        <label>Attachment <input type="file" id="attachment" multiple /></label>
+        <button type="submit" id="sign-in">Sign in</button>
+      </form>
+      <p id="status" role="status">Not signed in</p>
+      <p><button type="button" id="ask">Ask before going on</button> <span id="answer"></span></p>
+      <p><span id="hover-target">Hover over me</span></p>
+      <p id="keys">No keys yet</p>
+      <p><a href="next.html">Go to the next page</a></p>
+      <div id="spacer"></div>
+      <p id="bottom">The bottom of the page</p>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      byId('form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const plan = byId('plan').value;
+        const subscribed = byId('subscribe').checked ? ', subscribed' : '';
+        byId('status').textContent = `Signed in as ${byId('name').value} on the ${plan} plan${subscribed}`;
+        console.info('signed in', byId('name').value);
+      });
+      byId('ask').addEventListener('click', () => {
+        byId('answer').textContent = confirm('Proceed with the test?') ? 'Proceeding' : 'Stopped';
+      });
+      byId('hover-target').addEventListener('mouseover', (event) => {
+        event.target.textContent = 'Hovered';
+      });
+      byId('attachment').addEventListener('change', (event) => {
+        byId('status').textContent = `Attached ${[...event.target.files].map((file) => file.name).join(', ')}`;
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.target === document.body) byId('keys').textContent = `Last key: ${event.key}`;
+      });
+      console.log('form page ready');
+      console.warn('a test warning');
+      fetch('/api/ping')
+        .then((response) => response.json())
+        .then((body) => console.log('ping', JSON.stringify(body)));
+      fetch('/missing.json').catch(() => {});
+    </script>
+  </body>
+</html>
