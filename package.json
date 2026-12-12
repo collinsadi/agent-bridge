@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Lets coding agents use your own browser through a local bridge: an extension, a native messaging host and an MCP server.",
+  "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
     "packages/*"
