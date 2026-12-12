@@ -2,48 +2,24 @@
 // protocol as trusted events, the same as a person's, at CSS pixels mapped from the latest screenshot.
 
 import { textResult, type ToolResult } from '@agent-bridge/protocol';
-import type { PageState } from '../pages.ts';
 import { settle, sleep, TimeoutError } from '../wait.ts';
-import { requireString, ToolError, usableTab, type Args, type ToolContext } from './context.ts';
+import { requireString, ToolError, type Args, type ToolContext } from './context.ts';
+import { nodeOf, reveal } from './elements.ts';
 import { evaluateIsolated } from './evaluate.ts';
-import { fitSize, GeometryError, regionShare, toCss, type Geometry } from './geometry.ts';
+import { fitSize, regionShare, toCss, toImage } from './geometry.ts';
 import { decode, render } from './image.ts';
 import { KeyError, parseChord, parseKeys, type KeyDefinition, type KeyPress } from './keys.ts';
-
-type Tab = chrome.tabs.Tab & { id: number };
-
-/** One call's hold on a tab. */
-interface Use {
-  ctx: ToolContext;
-  tab: Tab;
-  state: PageState;
-}
-
-interface View {
-  width: number;
-  height: number;
-  scrollX: number;
-  scrollY: number;
-  pageWidth: number;
-  pageHeight: number;
-}
-
-const VIEW = `({
-  width: innerWidth,
-  height: innerHeight,
-  scrollX: Math.round(scrollX),
-  scrollY: Math.round(scrollY),
-  pageWidth: document.documentElement.scrollWidth,
-  pageHeight: document.documentElement.scrollHeight
-})`;
+import { activate, geometry, view, withTab, type Use, type View } from './view.ts';
 
 const FOCUSED = `(() => {
   let element = document.activeElement;
   while (element && element.shadowRoot && element.shadowRoot.activeElement) element = element.shadowRoot.activeElement;
   if (!element || element === document.body || element === document.documentElement) return '';
+  const labelled = element.labels && element.labels[0] ? element.labels[0].cloneNode(true) : null;
+  if (labelled) labelled.querySelectorAll('input, select, textarea, button').forEach((control) => control.remove());
   const label =
     element.getAttribute('aria-label') ||
-    (element.labels && element.labels[0] && element.labels[0].innerText) ||
+    (labelled && labelled.textContent.trim()) ||
     element.getAttribute('placeholder') ||
     element.getAttribute('name') ||
     element.id ||
@@ -126,31 +102,6 @@ const clip = (text: string, length = 80): string => {
   return flat.length > length ? `${flat.slice(0, length - 1)}…` : flat;
 };
 
-/** Brings the tab to the front of its window: a background tab is not drawn, nor does it take input. */
-async function activate(use: Use): Promise<void> {
-  const window = await chrome.windows.get(use.tab.windowId);
-  if (window.state === 'minimized') {
-    throw new ToolError(`The window of tab ${use.tab.id} is minimized, so the browser is not drawing it. Ask the person to restore it.`);
-  }
-  if (!use.tab.active) {
-    await chrome.tabs.update(use.tab.id, { active: true });
-    use.tab.active = true;
-    await sleep(150);
-  }
-}
-
-function view(use: Use): Promise<View> {
-  return evaluateIsolated<View>(use.ctx.cdp, use.tab.id, use.state, VIEW);
-}
-
-/** The latest screenshot's geometry, or the one a screenshot taken now would have. */
-async function geometry(use: Use): Promise<Geometry> {
-  if (use.state.geometry) return use.state.geometry;
-  const { width, height } = await view(use);
-  const size = fitSize({ width, height });
-  return { imageWidth: size.width, imageHeight: size.height, cssWidth: width, cssHeight: height };
-}
-
 async function capture(use: Use): Promise<{ bitmap: ImageBitmap; data: string; view: View }> {
   await activate(use);
   const current = await view(use);
@@ -212,10 +163,20 @@ async function zoom(use: Use, args: Args): Promise<ToolResult> {
   }
 }
 
-/** The point an action is aimed at, in CSS pixels. */
+/** The point an action is aimed at, in CSS pixels: an element's middle, or a point of the screenshot. */
 async function target(use: Use, args: Args, name = 'coordinate'): Promise<{ x: number; y: number }> {
-  if (name === 'coordinate' && args.ref !== undefined) throw new ToolError('Element references come from read_page and find.');
-  if (args[name] === undefined) throw new ToolError(`${name} is required: [x, y] in the pixels of the latest screenshot.`);
+  if (name === 'coordinate' && args.ref !== undefined) {
+    const ref = String(args.ref);
+    const point = await reveal(use, ref, nodeOf(use, args.ref));
+    const { width, height } = await view(use);
+    if (point.x < 0 || point.y < 0 || point.x > width || point.y > height) {
+      throw new ToolError(`${ref} is outside the visible page even after scrolling to it. Take a screenshot and use coordinates.`);
+    }
+    return point;
+  }
+  if (args[name] === undefined) {
+    throw new ToolError(`${name} is required: [x, y] in the pixels of the latest screenshot${name === 'coordinate' ? ', or a ref' : ''}.`);
+  }
   return toCss(args[name], await geometry(use), name);
 }
 
@@ -327,14 +288,10 @@ async function finish(use: Use, done: string, dialogOpened: boolean): Promise<To
   return textResult(done);
 }
 
-const at = (args: Args): string => (args.coordinate ? `at ${JSON.stringify(args.coordinate)}` : '');
+const at = (args: Args): string =>
+  args.ref !== undefined ? String(args.ref) : args.coordinate ? `at ${JSON.stringify(args.coordinate)}` : '';
 
 async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
-  if (use.state.dialog && action !== 'wait') {
-    throw new ToolError(
-      `A ${use.state.dialog.type} dialog is open in tab ${use.tab.id}, and the page waits for it. Answer it with handle_dialog first.`
-    );
-  }
   switch (action) {
     case 'screenshot':
       return screenshot(use);
@@ -409,8 +366,14 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
         false
       );
     }
-    case 'scroll_to':
-      throw new ToolError('scroll_to needs a ref from read_page or find.');
+    case 'scroll_to': {
+      if (args.ref === undefined) throw new ToolError('scroll_to needs a ref from read_page or find.');
+      const point = await reveal(use, String(args.ref), nodeOf(use, args.ref));
+      const [x, y] = toImage(point.x, point.y, await geometry(use));
+      return textResult(
+        `Scrolled ${String(args.ref)} into view. Its middle is at [${x}, ${y}] in screenshot pixels; take a screenshot to see it.`
+      );
+    }
     case 'type': {
       const text = args.text;
       if (typeof text !== 'string' || !text) throw new ToolError('text is required: what to type.');
@@ -454,17 +417,8 @@ async function act(use: Use, action: string, args: Args): Promise<ToolResult> {
 }
 
 export const computerTools = {
-  async computer(ctx: ToolContext, args: Args): Promise<ToolResult> {
-    const tab = await usableTab(ctx, args);
+  computer(ctx: ToolContext, args: Args): Promise<ToolResult> {
     const action = requireString(args, 'action');
-    const state = ctx.pages.state(tab.id);
-    return state.exclusive(async () => {
-      try {
-        return await act({ ctx, tab, state }, action, args);
-      } catch (error) {
-        if (error instanceof GeometryError) throw new ToolError(error.message);
-        throw error;
-      }
-    });
+    return withTab(ctx, args, (use) => act(use, action, args), action === 'wait');
   }
 };

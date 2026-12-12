@@ -28,7 +28,8 @@ export function describeException(details: ExceptionDetails): string {
   return details.exception?.description?.split('\n')[0] ?? details.exception?.value?.toString() ?? details.text;
 }
 
-async function world(cdp: Cdp, tabId: number, state: PageState): Promise<number> {
+/** The extension's isolated world in the tab's main frame, made once per document. */
+export async function world(cdp: Cdp, tabId: number, state: PageState): Promise<number> {
   if (state.world !== null) return state.world;
   const { frameTree } = await cdp.send<{ frameTree: { frame: { id: string } } }>(tabId, 'Page.getFrameTree');
   const { executionContextId } = await cdp.send<{ executionContextId: number }>(tabId, 'Page.createIsolatedWorld', {
