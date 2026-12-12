@@ -1,0 +1,12 @@
+{
+  "name": "@agent-bridge/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Agent Bridge browser extension: carries out agents' tool calls in the browser through the DevTools protocol.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "devDependencies": {
+    "@agent-bridge/protocol": "0.1.0",
+    "@types/chrome": "0.3.10"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Agent Bridge",
+  "version": "0.0.0",
+  "description": "Lets coding agents on this computer use this browser, in their own tabs, through the agent-bridge program. You can pause them.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvNSzvMirR1lt5MHT/UobP94lbEi0sKzpkfyhVY7O67ZbjGbtQfXK4rhXX/oykYqBjjwcGbmc1bc3o1yDwBwyk4G4GdD98lbXEBmBsZlA1gspaaeQkzJl38HnFKyRIhxFHx7nxCQ7fSv2yE9FcsLs6FKIHpbu493CRTgP6uG7vq2wxGhURhH4DGcTm52XmmLp2t+0sgkQ4hQS0wHutHNFs9bk50zu0h7O63RLRNLup6EBP9OhqYlvx/y3Ye4iOOYz+tTXowoyh4a5Fu74FvZ8M4snKuQMSR4pOWcmUOad5xi3VUcTZyNLtz3bFInsL9xL4ZpsqFHOaP+rOL1hx0dLpwIDAQAB",
+  "permissions": ["debugger", "nativeMessaging", "tabs", "tabGroups", "storage", "alarms"],
+  "background": { "service_worker": "background.js", "type": "module" }
+}
