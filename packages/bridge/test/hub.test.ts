@@ -55,13 +55,13 @@ describe('the host', () => {
   it('opens a session for an MCP server and relays its calls and their results', async () => {
     const { extension, record } = await connected();
     const client = await FakeClient.connect(record.socket);
-    client.hello('claude-code');
+    client.hello('agent-one');
     const welcome = await client.next('welcome');
     expect(welcome.sessionId).toEqual(expect.any(String));
     expect(welcome.browser.name).toBe('Dia');
 
     const opened = await extension.next('session.open');
-    expect(opened.session).toMatchObject({ id: welcome.sessionId, client: { name: 'claude-code', pid: process.pid } });
+    expect(opened.session).toMatchObject({ id: welcome.sessionId, client: { name: 'agent-one', pid: process.pid } });
 
     client.send({ type: 'call', id: 'c1', tool: 'navigate', args: { url: 'https://example.com' } });
     const call = await extension.next('call');

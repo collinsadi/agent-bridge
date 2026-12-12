@@ -66,12 +66,12 @@ describe('the doctor', () => {
     await until(() => hub.socketPath ?? undefined, 'the host to listen');
     const client = await FakeClient.connect(hub.socketPath as string);
     cleanups.push(() => client.close());
-    client.hello('claude-code');
+    client.hello('agent-one');
     await client.next('welcome');
 
     const findings = await doctor({ paths, env, nodeVersion: process.version });
     expect(findings.filter((finding) => finding.level === 'fail')).toEqual([]);
-    expect(findings.find((finding) => finding.subject === 'connection')?.detail).toMatch(/Dia, extension 0\.1\.0; sessions: claude-code/);
+    expect(findings.find((finding) => finding.subject === 'connection')?.detail).toMatch(/Dia, extension 0\.1\.0; sessions: agent-one/);
   });
 
   it('notices a host file that points somewhere else', async () => {

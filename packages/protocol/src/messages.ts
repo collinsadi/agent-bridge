@@ -37,7 +37,7 @@ export interface ToolResult {
 
 /** Who is on the other end of a session. */
 export interface ClientInfo {
-  /** The MCP client's own name, such as `claude-code` or `codex-mcp-client`. */
+  /** The MCP client's own name, from the `clientInfo` it gives when it connects. */
   name: string;
   version?: string;
   /** Process ID of the bridge's MCP server for this client. */

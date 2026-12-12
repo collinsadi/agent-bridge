@@ -28,7 +28,7 @@ on which system. Call it first.
 
 ```
 Browser: Dia on macOS. Keyboard shortcuts use cmd, such as cmd+a.
-This session is "claude-code".
+This session is "my-agent".
 Its tabs:
 - tab 1234: "Example Domain" https://example.com/ (active)
 ```
