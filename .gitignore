@@ -1,0 +1,14 @@
+# Dependencies and builds
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Local settings and secrets
+.env*
+*.local
+*.pem
+.DS_Store
+
+# Logs
+*.log
