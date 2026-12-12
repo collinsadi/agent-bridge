@@ -1,7 +1,7 @@
 // A tool call's hold on one tab, and what it needs to know about the tab's viewport.
 
 import type { ToolResult } from '@agent-bridge/protocol';
-import type { PageState } from '../pages.ts';
+import { aDialog, type PageState } from '../pages.ts';
 import { sleep } from '../wait.ts';
 import { ToolError, usableTab, type Args, type ToolContext } from './context.ts';
 import { evaluateIsolated } from './evaluate.ts';
@@ -48,7 +48,7 @@ export async function withTab(
   return state.exclusive(async () => {
     if (state.dialog && !allowDialog) {
       throw new ToolError(
-        `A ${state.dialog.type} dialog is open in tab ${tab.id}, and the page waits for it. Answer it with handle_dialog first.`
+        `There is ${aDialog(state.dialog)} open in tab ${tab.id}, and the page waits for it. Answer it with handle_dialog first.`
       );
     }
     try {

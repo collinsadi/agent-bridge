@@ -2,6 +2,7 @@
 // protocol as trusted events, the same as a person's, at CSS pixels mapped from the latest screenshot.
 
 import { textResult, type ToolResult } from '@agent-bridge/protocol';
+import { aDialog } from '../pages.ts';
 import { settle, sleep, TimeoutError } from '../wait.ts';
 import { requireString, ToolError, type Args, type ToolContext } from './context.ts';
 import { nodeOf, reveal } from './elements.ts';
@@ -96,6 +97,8 @@ function modifierBits(value: unknown): number {
   }
   return bits;
 }
+
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const clip = (text: string, length = 80): string => {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -276,7 +279,7 @@ async function finish(use: Use, done: string, dialogOpened: boolean): Promise<To
   if (dialogOpened || use.state.dialog) {
     const dialog = use.state.dialog;
     return textResult(
-      `${done} A ${dialog?.type ?? 'JavaScript'} dialog opened${dialog?.message ? ` saying ${JSON.stringify(dialog.message)}` : ''}. The page waits until it is answered with handle_dialog.`
+      `${done} ${capital(aDialog(dialog))} opened${dialog?.message ? ` saying ${JSON.stringify(dialog.message)}` : ''}. The page waits until it is answered with handle_dialog.`
     );
   }
   await sleep(120);

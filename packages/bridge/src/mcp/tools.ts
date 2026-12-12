@@ -177,7 +177,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'read_console',
     title: 'Read the console',
     description:
-      'Returns what the page has written to its console, and uncaught errors, since this session started watching the tab (the first tool call on it). Filter by level or by a regular expression.',
+      'Returns what the page has written to its console, and uncaught errors. Collecting starts with the first read_console call on a tab and includes what the browser had kept from before. Filter by level or by a regular expression.',
     input: {
       tab_id: tabId,
       level: z.enum(['all', 'error', 'warning', 'info', 'log', 'debug']).optional().describe('Default "all".'),
@@ -192,7 +192,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'read_network',
     title: 'Read network requests',
     description:
-      'Returns the page’s network requests since this session started watching the tab: method, address, status, type and failures. Filter by a regular expression on the address.',
+      'Returns the page’s network requests since the extension began watching the tab (at the first call that needed the page itself): method, status, type, address and failures. Filter by a regular expression on the address.',
     input: {
       tab_id: tabId,
       url_pattern: z.string().optional().describe('A regular expression the address must match.'),

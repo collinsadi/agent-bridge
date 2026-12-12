@@ -2,11 +2,12 @@ import { errorResult, type ToolResult } from '@agent-bridge/protocol';
 import { computerTools } from './computer.ts';
 import { ToolError, type Args, type ToolContext } from './context.ts';
 import { pageTools } from './page.ts';
+import { scriptTools } from './script.ts';
 import { tabTools } from './tabs.ts';
 
 type Handler = (ctx: ToolContext, args: Args) => Promise<ToolResult>;
 
-const HANDLERS: Record<string, Handler> = { ...tabTools, ...computerTools, ...pageTools };
+const HANDLERS: Record<string, Handler> = { ...tabTools, ...computerTools, ...pageTools, ...scriptTools };
 
 export const TOOL_NAMES = Object.keys(HANDLERS);
 
