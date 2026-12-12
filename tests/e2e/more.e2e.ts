@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { EXTENSION_ID } from '@agent-bridge/protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Agent, findChrome, serveSite, startBrowser, tabIds, type Browser, type Site } from './harness.ts';
 
@@ -133,5 +134,29 @@ describe.skipIf(!chrome)('dialogs, uploads, the viewport and batches, in a real 
     expect(stopped.text).toContain(`Step 2, form_input, failed:\nTab ${tab} has no element e9999.`);
     expect(stopped.text).toMatch(/Stopped at step 2 of 3; the rest did not run\.$/);
     expect(stopped.images).toHaveLength(1);
+  });
+
+  it('refuses coordinates from a screenshot of another size, and clicks true on a zoomed page', async () => {
+    await agent.ok('computer', { tab_id: tab, action: 'screenshot' });
+    // The person zooms the page, which changes its size in CSS pixels. An extension page can do that.
+    await browser.open(`chrome-extension://${EXTENSION_ID}/popup.html`);
+    await browser.evaluate('popup.html', `chrome.tabs.setZoom(${tab}, 1.25)`);
+    const stale = await agent.call('computer', { tab_id: tab, action: 'left_click', coordinate: [10, 10] });
+    expect(stale.isError).toBe(true);
+    expect(stale.text).toMatch(
+      /^The page is 1024×\d+ CSS pixels now, not 1280×\d+ as in the latest screenshot, so its coordinates no longer fit\. Take a new screenshot\.$/
+    );
+
+    await agent.ok('computer', { tab_id: tab, action: 'screenshot' });
+    await agent.ok('form_input', { tab_id: tab, ref: await refFor('Name text field'), value: 'Zoe' });
+    const found = (await agent.ok('find', { tab_id: tab, query: 'Sign in button' })).text;
+    const coordinate = JSON.parse(/ at (\[\d+,\d+\])/.exec(found)?.[1] ?? 'null') as [number, number];
+    await agent.ok('computer', { tab_id: tab, action: 'left_click', coordinate });
+    expect(await page("byId('status').textContent")).toBe('Signed in as Zoe on the team plan');
+
+    await agent.ok('form_input', { tab_id: tab, ref: await refFor('Name text field'), value: 'Yan' });
+    await agent.ok('computer', { tab_id: tab, action: 'left_click', ref: await refFor('Sign in button') });
+    expect(await page("byId('status').textContent")).toBe('Signed in as Yan on the team plan');
+    await browser.evaluate('popup.html', `chrome.tabs.setZoom(${tab}, 0)`);
   });
 });

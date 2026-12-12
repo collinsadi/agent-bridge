@@ -77,10 +77,20 @@ export function view(use: Use): Promise<View> {
   return evaluateIsolated<View>(use.ctx.cdp, use.tab.id, use.state, VIEW);
 }
 
-/** The latest screenshot's geometry, or the one a screenshot taken now would have. */
+/**
+ * The latest screenshot's geometry, or the one a screenshot taken now would have. Coordinates are in the
+ * pixels of the latest screenshot: once the page has changed size (the window was resized, or zoomed),
+ * they would land in the wrong place, so they are refused until a new screenshot is taken.
+ */
 export async function geometry(use: Use): Promise<Geometry> {
-  if (use.state.geometry) return use.state.geometry;
   const { width, height } = await view(use);
+  const kept = use.state.geometry;
+  if (kept) {
+    if (Math.abs(kept.cssWidth - width) <= 1 && Math.abs(kept.cssHeight - height) <= 1) return kept;
+    throw new GeometryError(
+      `The page is ${width}×${height} CSS pixels now, not ${kept.cssWidth}×${kept.cssHeight} as in the latest screenshot, so its coordinates no longer fit. Take a new screenshot.`
+    );
+  }
   const size = fitSize({ width, height });
   return { imageWidth: size.width, imageHeight: size.height, cssWidth: width, cssHeight: height };
 }
